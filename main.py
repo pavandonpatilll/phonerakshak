@@ -1,4 +1,3 @@
-import os
 import re
 import secrets
 from collections import deque
@@ -7,11 +6,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-INDEX_FILE = os.path.join(BASE_DIR, "index.html")
 
 app = FastAPI(
     title="Phone Rakshak",
@@ -212,9 +207,16 @@ def add_event(event_data):
 
 @app.get("/")
 async def home():
-    if not os.path.isfile(INDEX_FILE):
-        raise HTTPException(status_code=500, detail="index.html not found in backend directory.")
-    return FileResponse(INDEX_FILE, media_type="text/html")
+    # Backend root intentionally returns API information only.
+    # The user-facing dashboard is hosted separately on the Render Static Site.
+    return {
+        "service": "Phone Rakshak Backend",
+        "status": "ok",
+        "message": "Backend API is running. Open the frontend dashboard to use the app.",
+        "frontend": "https://phonerakshak-1.onrender.com/",
+        "health": "/api/health",
+        "api_docs": "/api/docs",
+    }
 
 
 @app.get("/api/health")
