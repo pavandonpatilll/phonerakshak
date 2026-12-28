@@ -1,206 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#081426">
+<meta name="description" content="Phone Rakshak - digital fraud awareness and mobile security dashboard">
+<title>Phone Rakshak — Mobile Protection</title>
+<style>
+:root{--bg:#081426;--panel:#10213a;--panel2:#142944;--line:#263c58;--text:#edf5ff;--muted:#9eb1c9;--cyan:#39d6e8;--green:#35d39a;--red:#ff657a;--yellow:#ffc85a;--blue:#6fa8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#17375b 0,transparent 34%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;line-height:1.5}
+button,a{font:inherit}a{color:var(--cyan);text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:22px 18px 50px}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:8px 0 22px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#27c6d8,#2474bb);font-size:24px;font-weight:900;color:#041626;box-shadow:0 8px 28px #1aa6c533}
+h1{font-size:21px;margin:0;letter-spacing:.2px}.sub{font-size:12px;color:var(--muted)}#connectionStatus{font-size:13px;color:var(--yellow);background:#ffffff0a;border:1px solid var(--line);padding:8px 12px;border-radius:30px}
+.hero{margin:22px 0;padding:25px;border:1px solid #27506c;border-radius:22px;background:linear-gradient(115deg,#12304b,#10213a 62%,#12344a);display:flex;justify-content:space-between;align-items:center;gap:20px}
+.hero h2{font-size:clamp(22px,4vw,32px);margin:0 0 8px}.hero p{margin:0;color:#b9cce0;max-width:650px}.hero-mark{font-size:54px;filter:drop-shadow(0 8px 20px #28d5e755)}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:26px 0 13px}.section-head h2{font-size:18px;margin:0}.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:17px;padding:17px;min-width:0}.card h3{font-size:15px;margin:0 0 7px}.card p{font-size:13px;color:var(--muted);margin:0 0 13px}.symbol{width:36px;height:36px;border-radius:11px;background:#39d6e81a;color:var(--cyan);display:grid;place-items:center;font-size:18px;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:30px;padding:5px 9px;font-size:11px;color:var(--muted);background:#071525}.pill.good{color:var(--green);border-color:#35d39a55}.pill.bad{color:var(--red);border-color:#ff657a55}
+button{border:0;border-radius:10px;padding:10px 13px;background:#eaf7ff;color:#092037;font-weight:750;font-size:12px;cursor:pointer}button.secondary{background:#203b58;color:#eaf7ff;border:1px solid #3a5876}button:active{transform:translateY(1px)}
+.status-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #263c5866;font-size:13px}.status-row:last-child{border:0}.status-row span:first-child{color:#dbe8f7}
+.device-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.device-card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px}
+.alert-list{display:grid;gap:10px}.empty{padding:18px;border:1px dashed #3a506a;border-radius:12px;color:var(--muted);font-size:13px;text-align:center}.alert-item{padding:13px 14px;border:1px solid var(--line);border-left:3px solid var(--yellow);background:#0c1b2e;border-radius:11px;font-size:13px}.alert-item.high{border-left-color:var(--red)}.alert-item.low{border-left-color:var(--green)}.alert-item b{display:block;margin-bottom:5px}.alert-meta{font-size:11px;color:var(--muted);margin-top:7px}
+.premium{background:linear-gradient(110deg,#26334e,#172c48);border:1px solid #52617d;border-radius:17px;padding:19px;display:flex;align-items:center;justify-content:space-between;gap:16px}.price{font-size:23px;font-weight:850;color:#fff}.notice{font-size:12px;color:var(--muted);margin-top:18px;padding:13px;border-radius:12px;background:#ffffff08}
+footer{text-align:center;color:#8095ad;font-size:11px;padding:25px 0 5px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.device-grid{grid-template-columns:1fr}.hero{padding:20px}.hero-mark{font-size:42px}}
+@media(max-width:480px){.wrap{padding:14px 12px 35px}header{align-items:flex-start}.grid{grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px}.hero-mark{display:none}.section-head{align-items:start;flex-direction:column}.premium{align-items:flex-start;flex-direction:column}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo">盾</div><div><h1>Phone Rakshak</h1><div class="sub">MOBILE SECURITY & FRAUD AWARENESS</div></div></div>
+  <div id="connectionStatus">● Connecting to server…</div>
+</header>
+
+<section class="hero">
+  <div>
+    <div class="pill">YOUR DIGITAL SAFETY DASHBOARD</div>
+    <h2>Stay alert. Stay protected.</h2>
+    <p>Review supported device protection permissions, receive risk alerts and learn how to respond safely to suspicious activity.</p>
+    <div style="margin-top:17px"><span class="pill" id="androidState">Checking device…</span></div>
+  </div>
+  <div class="hero-mark">🛡️</div>
+</section>
+
+<div class="section-head"><h2>Automatic protection centre</h2><span class="muted">Permission-based Android features</span></div>
+<section class="grid">
+  <article class="card"><div class="symbol">🔔</div><h3>Notification screening</h3><p>Checks supported notifications locally for selected scam phrases and suspicious links.</p><span class="pill" id="notificationState">Checking…</span><div style="margin-top:13px"><button onclick="enableNotificationProtection()">Enable access</button></div></article>
+  <article class="card"><div class="symbol">📞</div><h3>Call screening</h3><p>Android-supported incoming call screening. Caller identity is not automatically verified.</p><span class="pill" id="callState">Checking…</span><div style="margin-top:13px"><button onclick="enableCallProtection()">Enable screening</button></div></article>
+  <article class="card"><div class="symbol">🔗</div><h3>Suspicious links</h3><p>Be cautious with shortened links, unexpected login pages and urgent payment requests.</p><span class="pill">Awareness guidance</span></article>
+  <article class="card"><div class="symbol">💬</div><h3>SMS protection</h3><p>Direct SMS inbox scanning is not enabled in this build. Never share OTPs or UPI PINs.</p><span class="pill" id="smsState">Not integrated</span></article>
+  <article class="card"><div class="symbol">📱</div><h3>App safety checks</h3><p>Review apps you install and avoid unknown APKs or remote-access apps sent by strangers.</p><span class="pill" id="appState">Not integrated</span></article>
+  <article class="card"><div class="symbol">🔐</div><h3>Privacy monitoring</h3><p>Review camera, microphone, accessibility and notification access in Android settings.</p><span class="pill" id="privacyState">Not integrated</span></article>
+</section>
+
+<div class="section-head"><h2>Device status</h2><span class="muted">Updates automatically</span></div>
+<section class="device-grid">
+  <div class="device-card">
+    <div class="status-row"><span>Android app connection</span><span class="pill" id="androidState">Checking…</span></div>
+    <div class="status-row"><span>Notification access</span><span class="pill" id="notificationState">Checking…</span></div>
+    <div class="status-row"><span>Call screening role</span><span class="pill" id="callState">Checking…</span></div>
+    <div class="status-row"><span>SMS monitoring</span><span class="pill" id="smsState">Not integrated</span></div>
+    <div class="status-row"><span>App checks</span><span class="pill" id="appState">Not integrated</span></div>
+    <div class="status-row"><span>Privacy monitoring</span><span class="pill" id="privacyState">Not integrated</span></div>
+    <p class="muted" id="deviceNote" style="margin:13px 0 0">Waiting for device status…</p>
+  </div>
+  <div class="device-card">
+    <h3 style="margin:0 0 8px">Security basics</h3>
+    <div class="status-row"><span>Never share OTP / UPI PIN</span><span class="pill good">Important</span></div>
+    <div class="status-row"><span>Do not install remote access apps on caller request</span><span class="pill good">Important</span></div>
+    <div class="status-row"><span>Verify bank alerts in official apps</span><span class="pill good">Important</span></div>
+    <div class="status-row"><span>Report cyber fraud in India</span><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">Open portal ↗</a></div>
+    <div class="status-row"><span>Cyber fraud helpline</span><a href="tel:1930">Call 1930</a></div>
+  </div>
+</section>
+
+<div class="section-head"><h2>Live security alerts</h2><button class="secondary" onclick="refreshDashboard()">Refresh now</button></div>
+<section id="alertList" class="alert-list"><div class="empty">No security events received yet. Alerts will appear here when supported Android events are reported.</div></section>
+
+<div class="section-head"><h2>Phone Rakshak Premium</h2></div>
+<section class="premium"><div><div class="price">₹29 <span class="muted">/ month</span></div><div class="muted">Premium features are planned. Payment is not available yet.</div></div><span class="pill">COMING SOON</span></section>
+
+<div class="notice">Important: Phone Rakshak provides limited, permission-based indicators and safety guidance. A risk score is not proof of fraud. It cannot inspect every SMS, app, call or website, and it does not silently delete apps or guarantee that scams will be blocked.</div>
+<footer>Phone Rakshak · Use official channels to verify suspicious requests.</footer>
+</div>
 
 <script>
 const API = "https://phonerakshak.onrender.com/api";
 const seenIds = new Set();
 
 function setPill(id, text, state) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.textContent = text;
-    el.className = "pill" + (state === "good" ? " good" : state === "bad" ? " bad" : "");
+    document.querySelectorAll("#" + id).forEach(el => {
+        el.textContent = text;
+        el.className = "pill" + (state === "good" ? " good" : state === "bad" ? " bad" : "");
+    });
 }
-
-function safeText(value) {
-    return String(value == null ? "" : value);
-}
+function safeText(value) { return String(value == null ? "" : value); }
 
 function renderEvent(event) {
     const list = document.getElementById("alertList");
     if (!list) return;
-
     const empty = list.querySelector(".empty");
     if (empty) empty.remove();
 
-    const id = safeText(event.id || [
-        event.checked_at, event.event_type, event.title, event.risk_score
-    ].join("|"));
-
+    const id = safeText(event.id || [event.checked_at,event.event_type,event.title,event.risk_score].join("|"));
     if (seenIds.has(id)) return;
     seenIds.add(id);
 
     const score = Number(event.risk_score || 0);
     const level = score >= 50 ? "high" : score < 20 ? "low" : "";
-
     const item = document.createElement("div");
     item.className = "alert-item " + level;
 
     const title = document.createElement("b");
-    title.textContent = safeText(event.status || "Security event") +
-        " · " + safeText(event.title || event.event_type || "Device event");
+    title.textContent = safeText(event.status || "Security event") + " · " + safeText(event.title || event.event_type || "Device event");
 
     const details = document.createElement("div");
     const warnings = Array.isArray(event.warnings) ? event.warnings : [];
-    details.textContent = warnings.length
-        ? warnings.join(" • ")
-        : "No matching risk rule was found.";
+    details.textContent = warnings.length ? warnings.join(" • ") : "No matching risk rule was found.";
 
     const meta = document.createElement("div");
     meta.className = "alert-meta";
-    meta.textContent = "Risk score: " + score + "/100 · " +
-        safeText(event.checked_at || "Recently received");
-
+    meta.textContent = "Risk score: " + score + "/100 · " + safeText(event.checked_at || "Recently received");
     item.append(title, details, meta);
     list.prepend(item);
 }
-
 function getAndroidStatus() {
     if (!window.PhoneRakshak) return null;
-
     try {
         return {
             connected: true,
             notification_access: !!PhoneRakshak.notificationAccessEnabled(),
             call_screening: !!PhoneRakshak.callScreeningEnabled(),
-            sms_protection: false,
-            app_checks: false,
-            privacy_monitoring: false
+            sms_protection: false, app_checks: false, privacy_monitoring: false
         };
-    } catch (error) {
-        console.warn("Android bridge status unavailable", error);
-        return null;
-    }
+    } catch (error) { console.warn("Android bridge status unavailable", error); return null; }
 }
-
 async function sendAndroidStatus() {
     const status = getAndroidStatus();
-
     if (!status) {
         setPill("androidState", "Web browser", "bad");
         setPill("notificationState", "Android app required", "");
         setPill("callState", "Android app required", "");
-        document.getElementById("protectionStatus").textContent =
-            "Open Phone Rakshak Android app for device status";
+        document.getElementById("protectionStatus")?.textContent;
+        const note = document.getElementById("deviceNote");
+        if (note) note.textContent = "Open the Phone Rakshak Android app to connect device permissions.";
         return;
     }
-
     try {
         const response = await fetch(API + "/device/status", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(status),
-            cache: "no-store"
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify(status), cache: "no-store"
         });
-
         if (!response.ok) throw new Error("Status upload failed");
-    } catch (error) {
-        console.warn("Could not send Android status", error);
-    }
+    } catch (error) { console.warn("Could not send Android status", error); }
 
     setPill("androidState", "Connected", "good");
-    setPill("notificationState",
-        status.notification_access ? "Enabled" : "Not enabled",
-        status.notification_access ? "good" : "");
-
-    setPill("callState",
-        status.call_screening ? "Enabled" : "Not enabled",
-        status.call_screening ? "good" : "");
-
+    setPill("notificationState", status.notification_access ? "Enabled" : "Not enabled", status.notification_access ? "good" : "");
+    setPill("callState", status.call_screening ? "Enabled" : "Not enabled", status.call_screening ? "good" : "");
     setPill("smsState", "Not integrated", "");
     setPill("appState", "Not integrated", "");
     setPill("privacyState", "Not integrated", "");
-
-    document.getElementById("protectionStatus").textContent =
-        "Android app connected";
-
-    document.getElementById("deviceNote").textContent =
-        "Android connection detected. Notification and call features depend on the permissions you enable.";
+    const note = document.getElementById("deviceNote");
+    if (note) note.textContent = "Android connection detected. Notification and call features depend on the permissions you enable.";
 }
-
 async function loadHealth() {
     try {
-        const response = await fetch(API + "/health", { cache: "no-store" });
+        const response = await fetch(API + "/health", {cache:"no-store"});
         if (!response.ok) throw new Error("Server unavailable");
-
         const data = await response.json();
-
         const status = document.getElementById("connectionStatus");
         status.textContent = "● Server connected";
         status.style.color = "var(--green)";
-
-        if (data.android_connected) {
-            setPill("androidState", "Connected", "good");
-        }
+        if (data.android_connected) setPill("androidState", "Connected", "good");
     } catch (error) {
         const status = document.getElementById("connectionStatus");
         status.textContent = "● Server unavailable";
         status.style.color = "var(--red)";
     }
 }
-
 async function loadDeviceStatus() {
     try {
-        const response = await fetch(API + "/device/status", {
-            cache: "no-store"
-        });
+        const response = await fetch(API + "/device/status", {cache:"no-store"});
         if (!response.ok) return;
-
         const d = await response.json();
-
-        // Use live native bridge values inside the Android app.
-        if (window.PhoneRakshak) {
-            await sendAndroidStatus();
-            return;
-        }
-
-        setPill("androidState", d.connected ? "Connected" : "Not connected",
-            d.connected ? "good" : "bad");
-        setPill("notificationState",
-            d.notification_access ? "Enabled" : "Not enabled",
-            d.notification_access ? "good" : "");
-        setPill("callState",
-            d.call_screening ? "Enabled" : "Not enabled",
-            d.call_screening ? "good" : "");
+        if (window.PhoneRakshak) { await sendAndroidStatus(); return; }
+        setPill("androidState", d.connected ? "Connected" : "Not connected", d.connected ? "good" : "bad");
+        setPill("notificationState", d.notification_access ? "Enabled" : "Not enabled", d.notification_access ? "good" : "");
+        setPill("callState", d.call_screening ? "Enabled" : "Not enabled", d.call_screening ? "good" : "");
         setPill("smsState", "Not integrated", "");
         setPill("appState", "Not integrated", "");
         setPill("privacyState", "Not integrated", "");
-
-        document.getElementById("protectionStatus").textContent =
-            d.connected ? "Android services connected" :
-            "Android protection not connected";
-    } catch (error) {
-        console.warn("Device status unavailable", error);
-    }
+        const note = document.getElementById("deviceNote");
+        if (note) note.textContent = d.connected ? "An Android device has reported status." : "Open the Android app and enable supported permissions.";
+    } catch (error) { console.warn("Device status unavailable", error); }
 }
-
 async function loadEvents() {
     try {
-        const response = await fetch(API + "/events?limit=30", {
-            cache: "no-store"
-        });
+        const response = await fetch(API + "/events?limit=30", {cache:"no-store"});
         if (!response.ok) return;
-
         const data = await response.json();
-        if (Array.isArray(data.events)) {
-            data.events.slice().reverse().forEach(renderEvent);
-        }
-    } catch (error) {
-        console.warn("Event history unavailable", error);
-    }
+        if (Array.isArray(data.events)) data.events.slice().reverse().forEach(renderEvent);
+    } catch (error) { console.warn("Event history unavailable", error); }
 }
-
 async function refreshDashboard() {
-    await Promise.all([
-        loadHealth(),
-        loadDeviceStatus(),
-        loadEvents()
-    ]);
+    await Promise.all([loadHealth(), loadDeviceStatus(), loadEvents()]);
 }
-
+function enableNotificationProtection() {
+    if (window.PhoneRakshak) PhoneRakshak.enableNotificationProtection();
+    else alert("Open this dashboard inside the Phone Rakshak Android app to enable notification access.");
+}
+function enableCallProtection() {
+    if (window.PhoneRakshak) PhoneRakshak.enableCallProtection();
+    else alert("Open this dashboard inside the Phone Rakshak Android app to enable call screening.");
+}
 refreshDashboard();
 setInterval(refreshDashboard, 10000);
-
-// Ask Android to refresh permissions when the page becomes active.
-document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) refreshDashboard();
-});
+document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshDashboard(); });
 </script>
+</body>
+</html>

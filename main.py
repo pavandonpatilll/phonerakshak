@@ -1,4 +1,3 @@
-
 import os
 import re
 import secrets
@@ -7,9 +6,9 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, ConfigDict
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_FILE = os.path.join(BASE_DIR, "index.html")
@@ -17,21 +16,24 @@ INDEX_FILE = os.path.join(BASE_DIR, "index.html")
 app = FastAPI(
     title="Phone Rakshak",
     description="Digital Fraud Risk Detection Platform",
-    version="4.1.0",
+    version="4.2.0",
     docs_url="/api/docs",
-    redoc_url=None
+    redoc_url=None,
 )
 
-# No extra Render environment variables required.
+# The dashboard is hosted separately on Render Static Site.
+DASHBOARD_ORIGINS = [
+    "https://phonerakshak-1.onrender.com",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://phonerakshak-1.onrender.com"
-    ],
+    allow_origins=DASHBOARD_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"]
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
+
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
@@ -44,7 +46,6 @@ async def security_headers(request: Request, call_next):
 
 
 EVENTS = deque(maxlen=200)
-
 DEVICE_STATUS = {
     "connected": False,
     "notification_access": False,
@@ -52,22 +53,20 @@ DEVICE_STATUS = {
     "sms_protection": False,
     "app_checks": False,
     "privacy_monitoring": False,
-    "last_seen": None
+    "last_seen": None,
 }
 
 
 class SecurityEventRequest(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    event_type: Literal[
-        "call", "sms", "app", "permission", "notification", "link"
-    ]
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    event_type: Literal["call", "sms", "app", "permission", "notification", "link"]
     title: str = Field(min_length=2, max_length=120)
     details: str = Field(default="", max_length=1000)
     source: str = Field(default="android", min_length=1, max_length=60)
 
 
 class DeviceStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     connected: bool = True
     notification_access: bool = False
     call_screening: bool = False
@@ -87,9 +86,8 @@ SCAM_WORDS = [
     "electricity bill pending", "parcel held", "customs fee",
     "police case", "digital arrest", "pay immediately",
     "refund pending", "upi pin", "collect request",
-    "cashback claim", "account will be closed"
+    "cashback claim", "account will be closed",
 ]
-
 
 EVENT_RULES = {
     "call": [
@@ -98,7 +96,7 @@ EVENT_RULES = {
         ("remote access", 35, "Remote-access request indicator reported."),
         ("digital arrest", 50, "Possible digital-arrest scam indicator."),
         ("police", 10, "Caller authority-claim indicator reported."),
-        ("urgent payment", 25, "Urgent payment request indicator reported.")
+        ("urgent payment", 25, "Urgent payment request indicator reported."),
     ],
     "sms": [
         ("otp", 30, "OTP-related message indicator."),
@@ -106,34 +104,34 @@ EVENT_RULES = {
         ("prize", 20, "Prize or reward scam indicator."),
         ("payment", 20, "Payment request indicator."),
         ("http", 15, "Website link indicator."),
-        ("digital arrest", 45, "Possible digital-arrest scam indicator.")
+        ("digital arrest", 45, "Possible digital-arrest scam indicator."),
     ],
     "notification": [
         ("otp", 30, "OTP-related notification indicator."),
         ("payment", 20, "Payment-related notification indicator."),
         ("remote access", 30, "Remote-access indicator."),
         ("kyc", 25, "KYC-related notification indicator."),
-        ("digital arrest", 45, "Possible digital-arrest scam indicator.")
+        ("digital arrest", 45, "Possible digital-arrest scam indicator."),
     ],
     "app": [
         ("unknown source", 25, "Unverified installation source needs review."),
         ("sideload", 25, "App may have been installed outside an official store."),
         ("remote access", 35, "Remote-access app indicator."),
-        ("accessibility", 20, "Accessibility access should be reviewed.")
+        ("accessibility", 20, "Accessibility access should be reviewed."),
     ],
     "permission": [
         ("accessibility", 20, "Accessibility permission event reported."),
         ("microphone", 15, "Microphone permission event reported."),
         ("camera", 15, "Camera permission event reported."),
         ("sms", 20, "SMS permission event reported."),
-        ("contacts", 10, "Contacts permission event reported.")
+        ("contacts", 10, "Contacts permission event reported."),
     ],
     "link": [
         ("short link", 20, "Shortened link indicator."),
         ("login", 15, "Login-related link indicator."),
         ("kyc", 20, "KYC-related link indicator."),
-        ("payment", 20, "Payment-related link indicator.")
-    ]
+        ("payment", 20, "Payment-related link indicator."),
+    ],
 }
 
 
@@ -143,7 +141,6 @@ def now():
 
 def result(score, warnings, **extra):
     score = min(max(int(score), 0), 100)
-
     if score >= 50:
         status = "HIGH RISK"
     elif score >= 20:
@@ -160,38 +157,36 @@ def result(score, warnings, **extra):
             "Automated risk estimate only. This is not a verified fraud verdict "
             "and cannot guarantee safety."
         ),
-        **extra
+        **extra,
     }
 
 
 def analyze_event(event):
-    text = (event.title + " " + event.details).lower()
+    combined = (event.title + " " + event.details).lower()
     score = 0
     warnings = []
 
     for term, points, warning in EVENT_RULES.get(event.event_type, []):
-        if term in text:
+        if term in combined:
             score += points
             warnings.append(warning)
 
     if event.event_type in ("sms", "notification"):
-        matched = [phrase for phrase in SCAM_WORDS if phrase in text]
-
+        matched = [phrase for phrase in SCAM_WORDS if phrase in combined]
         if matched:
             score += min(len(matched) * 12, 36)
-            warnings.extend([
-                "Suspicious phrase detected: " + phrase
-                for phrase in matched[:5]
-            ])
+            warnings.extend(
+                "Suspicious phrase detected: " + phrase for phrase in matched[:5]
+            )
 
         if re.search(
             r"(share|send|tell|provide|enter|give).{0,35}(otp|one.time.password)",
-            text
+            combined,
         ):
             score += 25
             warnings.append("Possible request to share or enter an OTP.")
 
-        if re.search(r"(https?://|www\.)", text):
+        if re.search(r"(https?://|www\.)", combined):
             score += 10
             warnings.append("Notification or message contains a website link.")
 
@@ -205,15 +200,12 @@ def analyze_event(event):
         warnings,
         event_type=event.event_type,
         title=event.title,
-        source=event.source
+        source=event.source,
     )
 
 
 def add_event(event_data):
-    stored = {
-        "id": secrets.token_hex(12),
-        **event_data
-    }
+    stored = {"id": secrets.token_hex(12), **event_data}
     EVENTS.append(stored)
     return stored
 
@@ -221,8 +213,8 @@ def add_event(event_data):
 @app.get("/")
 async def home():
     if not os.path.isfile(INDEX_FILE):
-        raise HTTPException(status_code=500, detail="index.html not found.")
-    return FileResponse(INDEX_FILE)
+        raise HTTPException(status_code=500, detail="index.html not found in backend directory.")
+    return FileResponse(INDEX_FILE, media_type="text/html")
 
 
 @app.get("/api/health")
@@ -230,10 +222,9 @@ async def health():
     return {
         "status": "ok",
         "service": "Phone Rakshak",
-        "version": "4.1.0",
+        "version": "4.2.0",
         "android_connected": DEVICE_STATUS["connected"],
-        "automatic_device_monitoring":
-            "requires_native_android_integration"
+        "automatic_device_monitoring": "limited_to_enabled_native_android_features",
     }
 
 
@@ -246,32 +237,22 @@ async def device_status():
 async def update_device_status(data: DeviceStatusRequest):
     DEVICE_STATUS.update(data.model_dump())
     DEVICE_STATUS["last_seen"] = now()
-
-    return {
-        "status": "received",
-        "device": DEVICE_STATUS
-    }
+    return {"status": "received", "device": DEVICE_STATUS}
 
 
 @app.post("/api/security-event")
 async def security_event(data: SecurityEventRequest):
     analyzed = analyze_event(data)
     stored = add_event(analyzed)
-
     DEVICE_STATUS["connected"] = True
     DEVICE_STATUS["last_seen"] = now()
-
     return stored
 
 
 @app.get("/api/events")
 async def get_events(limit: int = 30):
     limit = min(max(limit, 1), 100)
-
-    return {
-        "events": list(EVENTS)[-limit:],
-        "count": len(EVENTS)
-    }
+    return {"events": list(EVENTS)[-limit:], "count": len(EVENTS)}
 
 
 @app.get("/api")
@@ -283,6 +264,6 @@ async def api_info():
             "/api/health",
             "/api/device/status",
             "/api/security-event",
-            "/api/events"
-        ]
+            "/api/events",
+        ],
     }
