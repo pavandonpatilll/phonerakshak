@@ -40,30 +40,30 @@ footer{text-align:center;color:#8095ad;font-size:11px;padding:25px 0 5px}
     <div class="pill">YOUR DIGITAL SAFETY DASHBOARD</div>
     <h2>Stay alert. Stay protected.</h2>
     <p>Review supported device protection permissions, receive risk alerts and learn how to respond safely to suspicious activity.</p>
-    <div style="margin-top:17px"><span class="pill" id="androidState">Checking device…</span></div>
+    <div style="margin-top:17px"><span class="pill" data-pill="androidState">Checking device…</span></div>
   </div>
   <div class="hero-mark">🛡️</div>
 </section>
 
 <div class="section-head"><h2>Automatic protection centre</h2><span class="muted">Permission-based Android features</span></div>
 <section class="grid">
-  <article class="card"><div class="symbol">🔔</div><h3>Notification screening</h3><p>Checks supported notifications locally for selected scam phrases and suspicious links.</p><span class="pill" id="notificationState">Checking…</span><div style="margin-top:13px"><button onclick="enableNotificationProtection()">Enable access</button></div></article>
-  <article class="card"><div class="symbol">📞</div><h3>Call screening</h3><p>Android-supported incoming call screening. Caller identity is not automatically verified.</p><span class="pill" id="callState">Checking…</span><div style="margin-top:13px"><button onclick="enableCallProtection()">Enable screening</button></div></article>
-  <article class="card"><div class="symbol">🔗</div><h3>Suspicious links</h3><p>Be cautious with shortened links, unexpected login pages and urgent payment requests.</p><span class="pill">Awareness guidance</span></article>
-  <article class="card"><div class="symbol">💬</div><h3>SMS protection</h3><p>Direct SMS inbox scanning is not enabled in this build. Never share OTPs or UPI PINs.</p><span class="pill" id="smsState">Not integrated</span></article>
-  <article class="card"><div class="symbol">📱</div><h3>App safety checks</h3><p>Review apps you install and avoid unknown APKs or remote-access apps sent by strangers.</p><span class="pill" id="appState">Not integrated</span></article>
-  <article class="card"><div class="symbol">🔐</div><h3>Privacy monitoring</h3><p>Review camera, microphone, accessibility and notification access in Android settings.</p><span class="pill" id="privacyState">Not integrated</span></article>
+  <article class="card"><div class="symbol">🔔</div><h3>Notification screening</h3><p>Checks supported notifications locally for selected scam phrases and suspicious links.</p><span class="pill" data-pill="notificationState">Checking…</span><div style="margin-top:13px"><button onclick="enableNotificationProtection()">Enable access</button></div></article>
+  <article class="card"><div class="symbol">📞</div><h3>Call screening</h3><p>Android-supported incoming call screening. Caller identity is not automatically verified.</p><span class="pill" data-pill="callState">Checking…</span><div style="margin-top:13px"><button onclick="enableCallProtection()">Enable screening</button></div></article>
+  <article class="card"><div class="symbol">🔗</div><h3>Suspicious links</h3><p>Be cautious with shortened links, unexpected login pages and urgent payment requests.</p><span class="pill">Awareness guidance</span><div style="margin-top:13px"><button class="secondary" type="button" onclick="showLinkSafety()">Link safety tips</button></div></article>
+  <article class="card"><div class="symbol">💬</div><h3>SMS protection</h3><p>Direct SMS inbox scanning is not enabled in this build. Never share OTPs or UPI PINs.</p><span class="pill" data-pill="smsState">Not integrated</span><div style="margin-top:13px"><button class="secondary" type="button" onclick="showSmsGuidance()">Safety guidance</button></div></article>
+  <article class="card"><div class="symbol">📱</div><h3>App safety checks</h3><p>Review apps you install and avoid unknown APKs or remote-access apps sent by strangers.</p><span class="pill" data-pill="appState">Settings review only</span><div style="margin-top:13px"><button class="secondary" type="button" onclick="openAndroidSettings()">Review settings</button></div></article>
+  <article class="card"><div class="symbol">🔐</div><h3>Privacy monitoring</h3><p>Review camera, microphone, accessibility and notification access in Android settings.</p><span class="pill" data-pill="privacyState">Settings review only</span><div style="margin-top:13px"><button class="secondary" type="button" onclick="openAndroidSettings()">Open app settings</button></div></article>
 </section>
 
 <div class="section-head"><h2>Device status</h2><span class="muted">Updates automatically</span></div>
 <section class="device-grid">
   <div class="device-card">
-    <div class="status-row"><span>Android app connection</span><span class="pill" id="androidState">Checking…</span></div>
-    <div class="status-row"><span>Notification access</span><span class="pill" id="notificationState">Checking…</span></div>
-    <div class="status-row"><span>Call screening role</span><span class="pill" id="callState">Checking…</span></div>
-    <div class="status-row"><span>SMS monitoring</span><span class="pill" id="smsState">Not integrated</span></div>
-    <div class="status-row"><span>App checks</span><span class="pill" id="appState">Not integrated</span></div>
-    <div class="status-row"><span>Privacy monitoring</span><span class="pill" id="privacyState">Not integrated</span></div>
+    <div class="status-row"><span>Android app connection</span><span class="pill" data-pill="androidState">Checking…</span></div>
+    <div class="status-row"><span>Notification access</span><span class="pill" data-pill="notificationState">Checking…</span></div>
+    <div class="status-row"><span>Call screening role</span><span class="pill" data-pill="callState">Checking…</span></div>
+    <div class="status-row"><span>SMS monitoring</span><span class="pill" data-pill="smsState">Not integrated</span></div>
+    <div class="status-row"><span>App checks</span><span class="pill" data-pill="appState">Not integrated</span></div>
+    <div class="status-row"><span>Privacy monitoring</span><span class="pill" data-pill="privacyState">Not integrated</span></div>
     <p class="muted" id="deviceNote" style="margin:13px 0 0">Waiting for device status…</p>
   </div>
   <div class="device-card">
@@ -91,7 +91,7 @@ const API = "https://phonerakshak.onrender.com/api";
 const seenIds = new Set();
 
 function setPill(id, text, state) {
-    document.querySelectorAll("#" + id).forEach(el => {
+    document.querySelectorAll('[data-pill="' + id + '"]').forEach(el => {
         el.textContent = text;
         el.className = "pill" + (state === "good" ? " good" : state === "bad" ? " bad" : "");
     });
@@ -143,7 +143,6 @@ async function sendAndroidStatus() {
         setPill("androidState", "Web browser", "bad");
         setPill("notificationState", "Android app required", "");
         setPill("callState", "Android app required", "");
-        document.getElementById("protectionStatus")?.textContent;
         const note = document.getElementById("deviceNote");
         if (note) note.textContent = "Open the Phone Rakshak Android app to connect device permissions.";
         return;
@@ -160,8 +159,8 @@ async function sendAndroidStatus() {
     setPill("notificationState", status.notification_access ? "Enabled" : "Not enabled", status.notification_access ? "good" : "");
     setPill("callState", status.call_screening ? "Enabled" : "Not enabled", status.call_screening ? "good" : "");
     setPill("smsState", "Not integrated", "");
-    setPill("appState", "Not integrated", "");
-    setPill("privacyState", "Not integrated", "");
+    setPill("appState", "Settings review only", "");
+    setPill("privacyState", "Settings review only", "");
     const note = document.getElementById("deviceNote");
     if (note) note.textContent = "Android connection detected. Notification and call features depend on the permissions you enable.";
 }
@@ -190,8 +189,8 @@ async function loadDeviceStatus() {
         setPill("notificationState", d.notification_access ? "Enabled" : "Not enabled", d.notification_access ? "good" : "");
         setPill("callState", d.call_screening ? "Enabled" : "Not enabled", d.call_screening ? "good" : "");
         setPill("smsState", "Not integrated", "");
-        setPill("appState", "Not integrated", "");
-        setPill("privacyState", "Not integrated", "");
+        setPill("appState", "Settings review only", "");
+        setPill("privacyState", "Settings review only", "");
         const note = document.getElementById("deviceNote");
         if (note) note.textContent = d.connected ? "An Android device has reported status." : "Open the Android app and enable supported permissions.";
     } catch (error) { console.warn("Device status unavailable", error); }
@@ -208,17 +207,29 @@ async function refreshDashboard() {
     await Promise.all([loadHealth(), loadDeviceStatus(), loadEvents()]);
 }
 function enableNotificationProtection() {
-    if (window.PhoneRakshak) PhoneRakshak.enableNotificationProtection();
+    if (window.PhoneRakshak && typeof window.PhoneRakshak.enableNotificationProtection === "function") window.PhoneRakshak.enableNotificationProtection();
     else alert("Open this dashboard inside the Phone Rakshak Android app to enable notification access.");
 }
+function openAndroidSettings() {
+    if (window.PhoneRakshak && typeof window.PhoneRakshak.openAppSettings === "function") {
+        window.PhoneRakshak.openAppSettings();
+    } else {
+        alert("Open this dashboard inside the Phone Rakshak Android app to open its settings.");
+    }
+}
+function showSmsGuidance() {
+    alert("Never share OTP, UPI PIN, card PIN or passwords. Direct SMS inbox scanning is not enabled in this version.");
+}
+function showLinkSafety() {
+    alert("Check the exact website address before signing in. Avoid unexpected shortened links and APK downloads. Phone Rakshak does not scan every link on your phone.");
+}
 function enableCallProtection() {
-    if (window.PhoneRakshak) PhoneRakshak.enableCallProtection();
+    if (window.PhoneRakshak && typeof window.PhoneRakshak.enableCallProtection === "function") window.PhoneRakshak.enableCallProtection();
     else alert("Open this dashboard inside the Phone Rakshak Android app to enable call screening.");
 }
 refreshDashboard();
-setInterval(refreshDashboard, 10000);
+setInterval(refreshDashboard, 15000);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshDashboard(); });
 </script>
 </body>
 </html>
-
