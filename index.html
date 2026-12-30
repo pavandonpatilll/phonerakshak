@@ -26,6 +26,16 @@ button{border:0;border-radius:10px;padding:10px 13px;background:#eaf7ff;color:#0
 footer{text-align:center;color:#8095ad;font-size:11px;padding:25px 0 5px}
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.device-grid{grid-template-columns:1fr}.hero{padding:20px}.hero-mark{font-size:42px}}
 @media(max-width:480px){.wrap{padding:14px 12px 35px}header{align-items:flex-start}.grid{grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px}.hero-mark{display:none}.section-head{align-items:start;flex-direction:column}.premium{align-items:flex-start;flex-direction:column}h1{font-size:18px}}
+
+.checker-card{background:linear-gradient(160deg,#173452,#10213a);border:1px solid #31506f;border-radius:17px;padding:18px}
+.checker-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.checker-card label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+.checker-card input[type=url],.checker-card input[type=file]{width:100%;padding:11px;border:1px solid #3a5876;border-radius:10px;background:#091a2d;color:var(--text);font:inherit;font-size:13px}
+.checker-card button{margin-top:11px}
+.check-result{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#091a2d;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.check-result b{display:block;margin-bottom:5px}
+@media(max-width:650px){.checker-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -53,6 +63,27 @@ footer{text-align:center;color:#8095ad;font-size:11px;padding:25px 0 5px}
   <article class="card"><div class="symbol">💬</div><h3>SMS protection</h3><p>Direct SMS inbox scanning is not enabled in this build. Never share OTPs or UPI PINs.</p><span class="pill" data-pill="smsState">Not integrated</span><div style="margin-top:13px"><button class="secondary" type="button" onclick="showSmsGuidance()">Safety guidance</button></div></article>
   <article class="card"><div class="symbol">📱</div><h3>App safety checks</h3><p>Review apps you install and avoid unknown APKs or remote-access apps sent by strangers.</p><span class="pill" data-pill="appState">Settings review only</span><div style="margin-top:13px"><button class="secondary" type="button" onclick="openAndroidSettings()">Review settings</button></div></article>
   <article class="card"><div class="symbol">🔐</div><h3>Privacy monitoring</h3><p>Review camera, microphone, accessibility and notification access in Android settings.</p><span class="pill" data-pill="privacyState">Settings review only</span><div style="margin-top:13px"><button class="secondary" type="button" onclick="openAndroidSettings()">Open app settings</button></div></article>
+</section>
+
+
+<div class="section-head"><h2>Scam link & APK checker</h2><span class="muted">Check before opening or installing</span></div>
+<section class="checker-grid">
+  <article class="checker-card">
+    <div class="symbol">🔗</div><h3>Check a website link</h3>
+    <p>Paste a suspicious URL to inspect its address pattern. The checker does not open the website.</p>
+    <label for="linkInput">Website URL</label>
+    <input id="linkInput" type="url" inputmode="url" placeholder="https://example.com" maxlength="2048" autocomplete="off">
+    <button id="linkCheckButton" type="button" onclick="checkLink()">Check link</button>
+    <div id="linkResult" class="check-result" aria-live="polite">No link checked yet.</div>
+  </article>
+  <article class="checker-card">
+    <div class="symbol">📦</div><h3>Check an APK file</h3>
+    <p>Select an APK for a limited static archive check. It will not be installed or run. File is processed in memory and not saved.</p>
+    <label for="apkInput">Choose APK file (max 30 MB)</label>
+    <input id="apkInput" type="file" accept=".apk,application/vnd.android.package-archive">
+    <button id="apkCheckButton" type="button" onclick="checkApk()">Check APK</button>
+    <div id="apkResult" class="check-result" aria-live="polite">No APK checked yet.</div>
+  </article>
 </section>
 
 <div class="section-head"><h2>Device status</h2><span class="muted">Updates automatically</span></div>
@@ -206,6 +237,54 @@ async function loadEvents() {
 async function refreshDashboard() {
     await Promise.all([loadHealth(), loadDeviceStatus(), loadEvents()]);
 }
+
+function displayCheckResult(elementId, data) {
+    const el = document.getElementById(elementId);
+    const lines = [data.status + " · Risk score " + data.risk_score + "/100"];
+    (data.warnings || []).forEach(w => lines.push("• " + w));
+    if (data.sha256) lines.push("SHA-256: " + data.sha256);
+    if (data.disclaimer) lines.push(data.disclaimer);
+    el.textContent = lines.join("\n");
+}
+async function checkLink() {
+    const input = document.getElementById("linkInput");
+    const button = document.getElementById("linkCheckButton");
+    const output = document.getElementById("linkResult");
+    const url = input.value.trim();
+    if (!url) { output.textContent = "Enter a website address first."; return; }
+    button.disabled = true; button.textContent = "Checking…"; output.textContent = "Analyzing URL pattern. Website will not be opened.";
+    try {
+        const response = await fetch(API + "/check-link", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({url}), cache: "no-store"
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Link check failed.");
+        displayCheckResult("linkResult", data);
+    } catch (error) { output.textContent = "Could not check link: " + error.message; }
+    finally { button.disabled = false; button.textContent = "Check link"; }
+}
+async function checkApk() {
+    const input = document.getElementById("apkInput");
+    const button = document.getElementById("apkCheckButton");
+    const output = document.getElementById("apkResult");
+    const file = input.files && input.files[0];
+    if (!file) { output.textContent = "Choose an APK file first."; return; }
+    if (!file.name.toLowerCase().endsWith(".apk")) { output.textContent = "Please select an .apk file."; return; }
+    if (file.size > 30 * 1024 * 1024) { output.textContent = "APK is larger than the 30 MB limit."; return; }
+    button.disabled = true; button.textContent = "Checking…"; output.textContent = "Reading APK archive. The file will not be installed or executed.";
+    try {
+        const response = await fetch(API + "/check-apk", {
+            method: "POST", headers: {"Content-Type":"application/octet-stream"},
+            body: file, cache: "no-store"
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "APK check failed.");
+        displayCheckResult("apkResult", data);
+    } catch (error) { output.textContent = "Could not check APK: " + error.message; }
+    finally { button.disabled = false; button.textContent = "Check APK"; }
+}
+
 function enableNotificationProtection() {
     if (window.PhoneRakshak && typeof window.PhoneRakshak.enableNotificationProtection === "function") window.PhoneRakshak.enableNotificationProtection();
     else alert("Open this dashboard inside the Phone Rakshak Android app to enable notification access.");

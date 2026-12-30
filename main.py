@@ -1,5 +1,10 @@
 import re
 import secrets
+import hashlib
+import io
+import zipfile
+import ipaddress
+from urllib.parse import urlsplit
 from collections import deque
 from datetime import datetime, timezone
 from typing import Literal
@@ -11,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 app = FastAPI(
     title="Phone Rakshak",
     description="Digital Fraud Risk Detection Platform",
-    version="4.2.0",
+    version="4.3.0",
     docs_url="/api/docs",
     redoc_url=None,
 )
@@ -205,6 +210,126 @@ def add_event(event_data):
     return stored
 
 
+class LinkCheckRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    url: str = Field(min_length=5, max_length=2048)
+
+
+def analyze_link_url(raw_url: str):
+    value = raw_url.strip()
+    if not re.match(r"^https?://", value, re.IGNORECASE):
+        value = "https://" + value
+    try:
+        parsed = urlsplit(value)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if parsed.scheme not in ("http", "https") or not host:
+            raise ValueError()
+        if parsed.username or parsed.password:
+            raise ValueError()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Enter a valid HTTP or HTTPS website address.")
+
+    score, warnings = 0, []
+    shorteners = {"bit.ly", "tinyurl.com", "t.co", "cutt.ly", "rb.gy", "is.gd", "shorturl.at"}
+    suspicious_terms = ("login", "verify", "kyc", "wallet", "payment", "claim", "refund",
+                        "update-account", "secure-account", "banking", "otp")
+    if host in shorteners or any(host.endswith("." + d) for d in shorteners):
+        score += 25
+        warnings.append("Shortened link hides the final destination.")
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+        score += 25
+        warnings.append("Website uses a raw IP address instead of a normal domain.")
+    except ValueError:
+        pass
+    if "xn--" in host:
+        score += 25
+        warnings.append("Internationalized/punycode domain needs extra verification.")
+    if len(host) > 45 or host.count("-") >= 3:
+        score += 10
+        warnings.append("Unusual domain structure.")
+    if parsed.scheme == "http":
+        score += 10
+        warnings.append("Connection does not use HTTPS.")
+    full = (host + parsed.path + "?" + parsed.query).lower()
+    matches = [term for term in suspicious_terms if term in full]
+    if matches:
+        score += min(10 * len(matches), 30)
+        warnings.append("URL contains potentially deceptive words: " + ", ".join(matches[:4]) + ".")
+    if not warnings:
+        warnings.append("No obvious URL-pattern warning was found. Domain reputation was not checked.")
+    verdict = result(score, warnings, check_type="link", url=value,
+                     scan_method="local_url_pattern_analysis_only",
+                     reputation_database="not_connected")
+    verdict["status"] = "HIGH RISK" if score >= 50 else "SUSPICIOUS" if score >= 20 else "NO OBVIOUS URL WARNING"
+    verdict["disclaimer"] = "Local pattern check only. No live phishing database or website content was checked. This is not proof that the link is safe."
+    return verdict
+
+
+@app.post("/api/check-link")
+async def check_link(data: LinkCheckRequest):
+    return analyze_link_url(data.url)
+
+
+@app.post("/api/check-apk")
+async def check_apk(request: Request):
+    # Raw application/octet-stream body; no APK is saved or executed.
+    content = await request.body()
+    if not content:
+        raise HTTPException(status_code=400, detail="Select an APK file first.")
+    if len(content) > 30 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="APK is larger than the 30 MB check limit.")
+    digest = hashlib.sha256(content).hexdigest()
+    warnings = []
+    score = 0
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            names = set(archive.namelist())
+            if "AndroidManifest.xml" not in names:
+                warnings.append("AndroidManifest.xml is missing; this may not be a valid APK.")
+                score += 45
+            if not any(name.startswith("classes") and name.endswith(".dex") for name in names):
+                warnings.append("No Android DEX code file was found.")
+                score += 20
+            # Android APK v2/v3 signatures live outside META-INF; this lightweight
+            # ZIP inspection deliberately does not claim to verify APK signatures.
+            # Binary Android XML is not fully decoded; inspect printable strings only.
+            manifest_text = ""
+            if "AndroidManifest.xml" in names:
+                raw = archive.read("AndroidManifest.xml")[:2 * 1024 * 1024]
+                manifest_text = (raw.decode("utf-8", errors="ignore") + " " +
+                                 raw.decode("utf-16le", errors="ignore")).lower()
+            indicators = {
+                "REQUEST_INSTALL_PACKAGES": "Requests ability to install other packages.",
+                "BIND_ACCESSIBILITY_SERVICE": "Accessibility service indicator; review why it is needed.",
+                "SYSTEM_ALERT_WINDOW": "Overlay permission indicator; can be abused by deceptive apps.",
+                "READ_SMS": "SMS-reading permission indicator.",
+                "RECEIVE_SMS": "SMS-receiving permission indicator.",
+                "READ_CALL_LOG": "Call-log access indicator.",
+                "RECORD_AUDIO": "Microphone access indicator.",
+                "REQUEST_DELETE_PACKAGES": "Requests ability to ask to delete packages.",
+            }
+            for key, explanation in indicators.items():
+                if key.lower() in manifest_text:
+                    warnings.append(explanation)
+                    score += 8 if key not in ("READ_SMS", "RECEIVE_SMS") else 15
+            if not warnings:
+                warnings.append("Basic APK archive structure looks plausible. Manifest permissions and signer were not fully decoded or reputation-checked.")
+    except (zipfile.BadZipFile, OSError):
+        warnings.append("File is not a readable APK/ZIP archive.")
+        score = 70
+
+    score = min(score, 100)
+    status = "HIGH RISK" if score >= 50 else "SUSPICIOUS" if score >= 20 else "NO OBVIOUS STRUCTURE WARNING"
+    return {
+        "check_type": "apk", "status": status, "risk_score": score,
+        "file_size": len(content), "sha256": digest,
+        "warnings": warnings,
+        "scan_method": "static_archive_structure_and_printable_manifest_indicators",
+        "disclaimer": "This limited static check does not execute or install the APK, fully decode its manifest, verify its signing certificate, or query a malware database. No warning does not mean the APK is safe."
+    }
+
+
 @app.get("/")
 async def home():
     # Backend root intentionally returns API information only.
@@ -224,7 +349,7 @@ async def health():
     return {
         "status": "ok",
         "service": "Phone Rakshak",
-        "version": "4.2.0",
+        "version": "4.3.0",
         "android_connected": DEVICE_STATUS["connected"],
         "automatic_device_monitoring": "limited_to_enabled_native_android_features",
     }
@@ -267,5 +392,7 @@ async def api_info():
             "/api/device/status",
             "/api/security-event",
             "/api/events",
+            "/api/check-link",
+            "/api/check-apk",
         ],
     }
